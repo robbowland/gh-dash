@@ -1,24 +1,21 @@
 package footer
 
 import (
-	"fmt"
 	"path"
 	"strings"
 
 	bbHelp "charm.land/bubbles/v2/help"
 	"charm.land/lipgloss/v2"
 	"charm.land/lipgloss/v2/compat"
-	zone "github.com/lrstanley/bubblezone/v2"
 
 	"github.com/dlvhdr/gh-dash/v4/internal/config"
 	"github.com/dlvhdr/gh-dash/v4/internal/git"
-	"github.com/dlvhdr/gh-dash/v4/internal/tui/constants"
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/context"
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/keys"
 	"github.com/dlvhdr/gh-dash/v4/internal/utils"
 )
 
-const viewSeparator = " │ "
+const viewSeparator = " | "
 
 type Model struct {
 	ctx             *context.ProgramContext
@@ -50,17 +47,6 @@ func (m Model) View() string {
 		footer = lipgloss.NewStyle().
 			Render("Really quit? (Press y/enter to confirm, any other key to cancel)")
 	} else {
-		helpIndicator := lipgloss.NewStyle().
-			Background(m.ctx.Theme.FaintText).
-			Foreground(m.ctx.Theme.SelectedBackground).
-			Padding(0, 1).
-			Render("? help")
-		donationIndicator := zone.Mark("donate", lipgloss.NewStyle().
-			Background(m.ctx.Theme.SelectedBackground).
-			Foreground(m.ctx.Theme.WarningText).
-			Padding(0, 1).
-			Underline(true).
-			Render(fmt.Sprintf("%s donate", constants.DonateIcon)))
 		viewSwitcher := m.renderViewSwitcher(m.ctx)
 		leftSection := ""
 		if m.leftSection != nil {
@@ -70,24 +56,30 @@ func (m Model) View() string {
 		if m.rightSection != nil {
 			rightSection = *m.rightSection
 		}
+		// On the right, where you are: the repository and you, then what
+		// the view adds.
+		rightContent := m.renderRepoInfo(m.ctx)
+		if rightSection != "" {
+			if rightContent != "" {
+				rightContent = lipgloss.JoinHorizontal(lipgloss.Top, rightContent,
+					m.repoInfoStyle(m.ctx).Render(" • "), rightSection)
+			} else {
+				rightContent = rightSection
+			}
+		}
 		spacing := lipgloss.NewStyle().
-			Background(m.ctx.Theme.SelectedBackground).
+			Background(m.ctx.Styles.Common.FooterStyle.GetBackground()).
 			Render(
 				strings.Repeat(
 					" ",
 					utils.Max(0,
-						m.ctx.ScreenWidth-lipgloss.Width(
-							viewSwitcher,
-						)-lipgloss.Width(leftSection)-
-							lipgloss.Width(rightSection)-
-							lipgloss.Width(
-								helpIndicator,
-							)-lipgloss.Width(donationIndicator),
+						m.ctx.ScreenWidth-lipgloss.Width(viewSwitcher)-
+							lipgloss.Width(leftSection)-lipgloss.Width(rightContent),
 					)))
 
 		footer = m.ctx.Styles.Common.FooterStyle.
 			Render(lipgloss.JoinHorizontal(lipgloss.Top, viewSwitcher, leftSection, spacing,
-				rightSection, donationIndicator, helpIndicator))
+				rightContent))
 	}
 
 	if m.ShowAll {
@@ -162,37 +154,46 @@ func (m *Model) renderViewButton(view config.ViewType) string {
 }
 
 func (m *Model) renderViewSwitcher(ctx *context.ProgramContext) string {
-	var repo string
+	separator := ctx.Styles.Tabs.TabSeparator.Render(viewSeparator)
+	items := []string{" "}
+	for i, v := range []config.ViewType{config.NotificationsView, config.PRsView, config.IssuesView} {
+		if i > 0 {
+			items = append(items, separator)
+		}
+		items = append(items, m.renderViewButton(v))
+	}
+	items = append(items, " ")
+
+	return ctx.Styles.ViewSwitcher.Root.Render(lipgloss.JoinHorizontal(lipgloss.Top, items...))
+}
+
+// repoInfoStyle is the faint grey of an inactive view, on the footer.
+func (m *Model) repoInfoStyle(ctx *context.ProgramContext) lipgloss.Style {
+	style := ctx.Styles.Common.FooterStyle
+	if fg := ctx.Styles.ViewSwitcher.InactiveView.GetForeground(); fg != nil {
+		return style.Foreground(fg)
+	}
+	return style.Foreground(ctx.Theme.FaintText)
+}
+
+// renderRepoInfo is the repository and you: " repo • @you".
+func (m *Model) renderRepoInfo(ctx *context.ProgramContext) string {
+	grey := m.repoInfoStyle(ctx)
+	var parts []string
 	if m.ctx.RepoPath != "" {
 		name := path.Base(m.ctx.RepoPath)
 		if m.ctx.RepoUrl != "" {
 			name = git.GetRepoShortName(m.ctx.RepoUrl)
 		}
-		repo = ctx.Styles.Common.FooterStyle.Render(fmt.Sprintf(" %s", name))
+		parts = append(parts, grey.Render(" "+name))
 	}
-
-	var user string
 	if ctx.User != "" {
-		user = ctx.Styles.Common.FooterStyle.Render("@" + ctx.User)
+		parts = append(parts, grey.Render("@"+ctx.User))
 	}
-
-	view := lipgloss.JoinHorizontal(
-		lipgloss.Top,
-		ctx.Styles.ViewSwitcher.ViewsSeparator.PaddingLeft(1).
-			Render(m.renderViewButton(config.NotificationsView)),
-		ctx.Styles.ViewSwitcher.ViewsSeparator.Render(viewSeparator),
-		m.renderViewButton(config.PRsView),
-		ctx.Styles.ViewSwitcher.ViewsSeparator.Render(viewSeparator),
-		m.renderViewButton(config.IssuesView),
-		lipgloss.NewStyle().Background(ctx.Styles.Common.FooterStyle.GetBackground()).Foreground(
-			ctx.Styles.ViewSwitcher.ViewsSeparator.GetBackground()).Render(" "),
-		repo,
-		ctx.Styles.Common.FooterStyle.Foreground(m.ctx.Theme.FaintText).Render(" • "),
-		user,
-		ctx.Styles.Common.FooterStyle.Foreground(m.ctx.Theme.FaintBorder).Render(" │"),
-	)
-
-	return ctx.Styles.ViewSwitcher.Root.Render(view)
+	if len(parts) == 0 {
+		return ""
+	}
+	return lipgloss.JoinHorizontal(lipgloss.Top, " ", strings.Join(parts, grey.Render(" • ")), " ")
 }
 
 func (m *Model) SetLeftSection(leftSection string) {
