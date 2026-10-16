@@ -1583,36 +1583,21 @@ func (m *Model) updateTabs() {
 }
 
 func (m *Model) switchSelectedView() tea.Cmd {
-	repoFF := config.IsFeatureEnabled(config.FF_REPO_VIEW)
-
 	// Reset notification subject when leaving notifications view
 	if m.ctx.View == config.NotificationsView {
 		keys.SetNotificationSubject(keys.NotificationSubjectNone)
 		m.notificationView.ClearSubject()
 	}
 
-	// View cycle: Notifications → PRs → Issues (→ Repo if enabled) → Notifications
-	if repoFF {
-		switch m.ctx.View {
-		case config.NotificationsView:
-			m.ctx.View = config.PRsView
-		case config.PRsView:
-			m.ctx.View = config.IssuesView
-		case config.IssuesView:
-			m.ctx.View = config.RepoView
-		case config.RepoView:
-			m.ctx.View = config.NotificationsView
-		}
-	} else {
-		switch m.ctx.View {
-		case config.NotificationsView:
-			m.ctx.View = config.PRsView
-		case config.PRsView:
-			m.ctx.View = config.IssuesView
-		default:
-			m.ctx.View = config.NotificationsView
+	// The next of the views shown, round to the first.
+	views := m.ctx.Config.Views()
+	next := views[0]
+	for i, v := range views {
+		if v == m.ctx.View {
+			next = views[(i+1)%len(views)]
 		}
 	}
+	m.ctx.View = next
 
 	m.syncMainContentDimensions()
 	m.setCurrSectionId(0)

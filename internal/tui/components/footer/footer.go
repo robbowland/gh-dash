@@ -156,8 +156,15 @@ func (m *Model) renderViewButton(view config.ViewType) string {
 func (m *Model) renderViewSwitcher(ctx *context.ProgramContext) string {
 	separator := ctx.Styles.Tabs.TabSeparator.Render(viewSeparator)
 	items := []string{" "}
-	for i, v := range []config.ViewType{config.NotificationsView, config.PRsView, config.IssuesView} {
-		if i > 0 {
+	views := []config.ViewType{config.NotificationsView, config.PRsView, config.IssuesView}
+	if ctx.Config != nil {
+		views = ctx.Config.Views()
+	}
+	for _, v := range views {
+		if v == config.RepoView {
+			continue
+		}
+		if len(items) > 1 {
 			items = append(items, separator)
 		}
 		items = append(items, m.renderViewButton(v))

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -190,6 +191,7 @@ type Defaults struct {
 	IssuesLimit            int           `yaml:"issuesLimit"`
 	NotificationsLimit     int           `yaml:"notificationsLimit"`
 	View                   ViewType      `yaml:"view"`
+	Views                  []ViewType    `yaml:"views,omitempty"`
 	Layout                 LayoutConfig  `yaml:"layout,omitempty"`
 	RefetchIntervalMinutes int           `yaml:"refetchIntervalMinutes,omitempty"`
 	DateFormat             string        `yaml:"dateFormat,omitempty"`
@@ -864,6 +866,26 @@ func ParseConfig(location Location) (Config, error) {
 	return parser.unmarshalConfigWithDefaults()
 }
 
+// Views are the views shown, in the order switching goes through them:
+// those defaults.views names, else all of them (the repository's only with
+// FF_REPO_VIEW).
+func (cfg Config) Views() []ViewType {
+	all := []ViewType{NotificationsView, PRsView, IssuesView}
+	if IsFeatureEnabled(FF_REPO_VIEW) {
+		all = append(all, RepoView)
+	}
+	var views []ViewType
+	for _, v := range all {
+		if slices.Contains(cfg.Defaults.Views, v) {
+			views = append(views, v)
+		}
+	}
+	if len(views) == 0 {
+		return all
+	}
+	return views
+}
+
 func (parser ConfigParser) unmarshalConfigWithDefaults() (Config, error) {
 	cfg := parser.getDefaultConfig()
 	err := parser.k.UnmarshalWithConf("", &cfg, koanf.UnmarshalConf{Tag: "yaml"})
@@ -874,6 +896,9 @@ func (parser ConfigParser) unmarshalConfigWithDefaults() (Config, error) {
 	repoFF := IsFeatureEnabled(FF_REPO_VIEW)
 	if cfg.Defaults.View == RepoView && !repoFF {
 		cfg.Defaults.View = PRsView
+	}
+	if views := cfg.Views(); !slices.Contains(views, cfg.Defaults.View) {
+		cfg.Defaults.View = views[0]
 	}
 
 	err = validate.Struct(cfg)
