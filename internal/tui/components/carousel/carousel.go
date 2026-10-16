@@ -26,6 +26,7 @@ type Model struct {
 	showSeparators         bool
 	separator              string
 	styles                 Styles
+	wrap                   bool
 
 	content string
 	start   int
@@ -167,6 +168,13 @@ func WithStyles(s Styles) Option {
 func WithKeyMap(km KeyMap) Option {
 	return func(m *Model) {
 		m.KeyMap = km
+	}
+}
+
+// WithWrap makes moving past either end go round to the other.
+func WithWrap(enabled bool) Option {
+	return func(m *Model) {
+		m.wrap = enabled
 	}
 }
 
@@ -352,14 +360,22 @@ func (m *Model) SetCursor(n int) {
 // MoveLeft moves the selection left by one item..
 // It can not go before the first item.
 func (m *Model) MoveLeft() {
-	m.cursor = clamp(m.cursor-1, 0, len(m.items)-1)
+	if m.wrap && len(m.items) > 0 && m.cursor <= 0 {
+		m.cursor = len(m.items) - 1
+	} else {
+		m.cursor = clamp(m.cursor-1, 0, len(m.items)-1)
+	}
 	m.UpdateContent()
 }
 
 // MoveDown moves the selection right by one item.
 // It can not go after the last row.
 func (m *Model) MoveRight() {
-	m.cursor = clamp(m.cursor+1, 0, len(m.items)-1)
+	if m.wrap && len(m.items) > 0 && m.cursor >= len(m.items)-1 {
+		m.cursor = 0
+	} else {
+		m.cursor = clamp(m.cursor+1, 0, len(m.items)-1)
+	}
 	m.UpdateContent()
 }
 

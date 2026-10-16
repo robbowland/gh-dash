@@ -49,12 +49,22 @@ func (m *Model) getSectionAt(id int) section.Section {
 	return sections[id]
 }
 
+// Section ids go round: before the first is the last, after the last the
+// first.
 func (m *Model) getPrevSectionId() int {
-	return max(0, (m.currSectionId - 1))
+	n := len(m.getCurrentViewSections())
+	if n == 0 {
+		return 0
+	}
+	return (m.currSectionId - 1 + n) % n
 }
 
 func (m *Model) getNextSectionId() int {
-	return min((m.currSectionId + 1), len(m.getCurrentViewSections())-1)
+	n := len(m.getCurrentViewSections())
+	if n == 0 {
+		return 0
+	}
+	return (m.currSectionId + 1) % n
 }
 
 type IssueCommandTemplateInput struct {

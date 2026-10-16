@@ -48,6 +48,7 @@ func NewModel(ctx *context.ProgramContext) Model {
 	c := carousel.NewModel(
 		carousel.WithItems(tabs),
 		carousel.WithWidth(ctx.MainContentWidth),
+		carousel.WithWrap(true),
 	)
 
 	ta := inputbox.DefaultTextArea(ctx)
