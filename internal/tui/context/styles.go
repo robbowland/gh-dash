@@ -166,8 +166,10 @@ func InitStyles(theme theme.Theme) Styles {
 
 	s.Common = common.BuildStyles(theme)
 
+	// No box: the filter is a faint line until you search (the margin keeps
+	// the box's height).
 	s.Search.Root = lipgloss.NewStyle().
-		Border(lipgloss.RoundedBorder(), true).
+		Margin(1, 0).
 		BorderForeground(theme.PrimaryBorder)
 
 	s.PrView.PillStyle = s.Common.MainTextStyle.

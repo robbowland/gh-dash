@@ -38,8 +38,8 @@ func NewModel(ctx *context.ProgramContext, opts SearchOptions) Model {
 		},
 		Blurred: textinput.StyleState{
 			Placeholder: lipgloss.NewStyle().Foreground(ctx.Theme.FaintText),
-			Prompt:      base.Foreground(ctx.Theme.SecondaryText),
-			Text:        lipgloss.NewStyle().Foreground(ctx.Theme.PrimaryText),
+			Prompt:      base.Foreground(ctx.Theme.FaintText),
+			Text:        lipgloss.NewStyle().Foreground(ctx.Theme.FaintText),
 		},
 		Cursor: textinput.CursorStyle{
 			Color: ctx.Theme.FaintText,
@@ -85,7 +85,7 @@ func (m Model) View(ctx *context.ProgramContext) string {
 		b := lipgloss.RoundedBorder()
 		b.BottomLeft = lipgloss.RoundedBorder().MiddleLeft
 		b.BottomRight = lipgloss.RoundedBorder().MiddleRight
-		s = s.Border(b, true)
+		s = s.UnsetMargins().Border(b, true)
 	}
 	if m.cmpctl.Focused() {
 		s = s.BorderForeground(m.ctx.Styles.Colors.OpenIssue)
