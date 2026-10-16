@@ -143,8 +143,8 @@ func InitStyles(theme theme.Theme) Styles {
 	var s Styles
 
 	s.Colors.OpenIssue = compat.AdaptiveColor{
-		Light: lipgloss.Color("#42A0FA"),
-		Dark:  lipgloss.Color("#42A0FA"),
+		Light: lipgloss.Color("#3fb950"),
+		Dark:  lipgloss.Color("#3fb950"),
 	}
 	s.Colors.ClosedIssue = compat.AdaptiveColor{
 		Light: lipgloss.Color("#C38080"),
@@ -201,7 +201,7 @@ func InitStyles(theme theme.Theme) Styles {
 		Padding(0, s.Section.ContainerPadding)
 	s.Section.SpinnerStyle = lipgloss.NewStyle().Padding(0, 1)
 	s.Section.EmptyStateStyle = lipgloss.NewStyle().
-		Faint(true).
+		Foreground(theme.FaintText).
 		PaddingLeft(1).
 		MarginBottom(1)
 	s.Section.KeyStyle = lipgloss.NewStyle().
@@ -233,7 +233,7 @@ func InitStyles(theme theme.Theme) Styles {
 		BorderForeground(theme.PrimaryBorder)
 	s.Sidebar.BottomRoot = lipgloss.NewStyle().
 		BorderTop(true).
-		BorderStyle(lipgloss.ThickBorder()).
+		BorderStyle(lipgloss.NormalBorder()).
 		BorderForeground(theme.PrimaryBorder)
 	s.Sidebar.PagerStyle = lipgloss.NewStyle().
 		Height(s.Sidebar.PagerHeight).
@@ -248,7 +248,6 @@ func InitStyles(theme theme.Theme) Styles {
 
 	s.ListViewPort.PagerStyle = lipgloss.NewStyle().
 		Padding(0, 1).
-		Background(theme.SelectedBackground).
 		Foreground(theme.FaintText)
 
 	s.Table.CellStyle = lipgloss.NewStyle().PaddingLeft(1).
@@ -267,35 +266,29 @@ func InitStyles(theme theme.Theme) Styles {
 		BorderForeground(theme.FaintBorder)
 
 	s.Tabs.Tab = lipgloss.NewStyle().
-		Faint(true).
+		Foreground(lipgloss.Color("#484f58")).
 		Padding(0, 2)
 	s.Tabs.ActiveTab = s.Tabs.Tab.
-		Faint(false).
 		Bold(true).
-		Background(theme.SelectedBackground).
 		Foreground(theme.PrimaryText)
 	s.Tabs.OverflowIndicator = s.Common.FaintTextStyle.Bold(true).Padding(0, 1)
 	s.Tabs.TabSeparator = lipgloss.NewStyle().
-		Foreground(theme.SecondaryBorder)
+		Foreground(theme.FaintBorder)
 	s.Tabs.TabsRow = lipgloss.NewStyle().
 		Height(common.TabsContentHeight).
 		BorderBottom(true).
-		BorderStyle(lipgloss.ThickBorder()).
+		BorderStyle(lipgloss.NormalBorder()).
 		BorderBottomForeground(theme.PrimaryBorder)
 	s.ViewSwitcher.Root = lipgloss.NewStyle().
 		Background(s.Common.FooterStyle.GetBackground()).
-		Foreground(theme.InvertedText).
 		Bold(true)
 
 	s.ViewSwitcher.ActiveView = lipgloss.NewStyle().
 		Foreground(theme.PrimaryText).
-		Bold(true).
-		Background(theme.FaintBorder)
+		Bold(true)
 	s.ViewSwitcher.ViewsSeparator = lipgloss.NewStyle().
-		Background(theme.FaintBorder).
 		Foreground(theme.PrimaryBorder)
 	s.ViewSwitcher.InactiveView = lipgloss.NewStyle().
-		Background(theme.FaintBorder).
 		Foreground(theme.FaintText)
 	s.Select.PopupStyle = lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
