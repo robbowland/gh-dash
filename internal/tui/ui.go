@@ -1133,10 +1133,17 @@ func (m *Model) updateSection(id int, sType string, msg tea.Msg) (cmd tea.Cmd) {
 			m.notifications[id], cmd = m.notifications[id].Update(msg)
 		}
 
+	// A section may have gone (a scratch one removed) before its rows came.
 	case prssection.SectionType:
+		if id < 0 || id >= len(m.prs) {
+			return nil
+		}
 		updatedSection, cmd = m.prs[id].Update(msg)
 		m.prs[id] = updatedSection
 	case issuessection.SectionType:
+		if id < 0 || id >= len(m.issues) {
+			return nil
+		}
 		updatedSection, cmd = m.issues[id].Update(msg)
 		m.issues[id] = updatedSection
 	}
