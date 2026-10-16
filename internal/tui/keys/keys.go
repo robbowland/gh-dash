@@ -41,6 +41,8 @@ type KeyMap struct {
 	Redraw                key.Binding
 	PageDown              key.Binding
 	PageUp                key.Binding
+	PreviewLineDown       key.Binding
+	PreviewLineUp         key.Binding
 	NextSection           key.Binding
 	PrevSection           key.Binding
 	Search                key.Binding
@@ -119,6 +121,8 @@ func (k KeyMap) NavigationKeys() []key.Binding {
 		k.LastLine,
 		k.PageDown,
 		k.PageUp,
+		k.PreviewLineDown,
+		k.PreviewLineUp,
 	}
 }
 
@@ -185,6 +189,14 @@ var Keys = &KeyMap{
 	PageUp: key.NewBinding(
 		key.WithKeys("ctrl+u"),
 		key.WithHelp("Ctrl+u", "preview page up"),
+	),
+	PreviewLineDown: key.NewBinding(
+		key.WithKeys("ctrl+e"),
+		key.WithHelp("Ctrl+e", "preview line down"),
+	),
+	PreviewLineUp: key.NewBinding(
+		key.WithKeys("ctrl+y"),
+		key.WithHelp("Ctrl+y", "preview line up"),
 	),
 	NextSection: key.NewBinding(
 		key.WithKeys("right", "l"),
@@ -323,6 +335,10 @@ func rebindUniversal(universal []config.Keybinding) error {
 			key = &Keys.PageDown
 		case "pageUp":
 			key = &Keys.PageUp
+		case "previewLineDown":
+			key = &Keys.PreviewLineDown
+		case "previewLineUp":
+			key = &Keys.PreviewLineUp
 		case "nextSection":
 			key = &Keys.NextSection
 		case "prevSection":
