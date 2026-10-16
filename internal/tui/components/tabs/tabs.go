@@ -7,7 +7,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	"github.com/dlvhdr/gh-dash/v4/internal/data"
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/common"
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/components/carousel"
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/components/section"
@@ -22,11 +21,10 @@ type SectionTab struct {
 }
 
 type Model struct {
-	sections      []section.Section
-	sectionTabs   []SectionTab
-	carousel      carousel.Model
-	ctx           *context.ProgramContext
-	latestVersion string
+	sections    []section.Section
+	sectionTabs []SectionTab
+	carousel    carousel.Model
+	ctx         *context.ProgramContext
 }
 
 func NewModel(ctx *context.ProgramContext) Model {
@@ -44,14 +42,12 @@ func NewModel(ctx *context.ProgramContext) Model {
 }
 
 func (m Model) Init() tea.Cmd {
-	return m.fetchHasNewVersion()
+	return nil
 }
 
 func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	cmds := make([]tea.Cmd, 0)
 	switch msg := msg.(type) {
-	case latestVersionMsg:
-		m.latestVersion = msg.version
 	case spinner.TickMsg:
 		for i, tab := range m.sectionTabs {
 			if tab.section.GetIsLoading() {
@@ -69,16 +65,11 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 
 func (m Model) View() string {
 	crsl := m.carousel.View()
-	logo := m.viewLogo()
+	logo := m.viewVersion()
 	return m.ctx.Styles.Tabs.TabsRow.
 		Width(m.ctx.ScreenWidth).
 		Height(common.HeaderHeight).
 		Render(lipgloss.JoinHorizontal(lipgloss.Bottom, crsl, m.viewNewSectionButton(), logo))
-}
-
-type latestVersionMsg struct {
-	version string
-	err     error
 }
 
 func (m Model) viewNewSectionButton() string {
@@ -96,20 +87,10 @@ func (m Model) viewNewSectionButton() string {
 }
 
 func (m Model) carouselWidth() int {
-	logo := m.viewLogo()
+	logo := m.viewVersion()
 	newSectionButton := m.viewNewSectionButton()
 	return m.ctx.ScreenWidth - lipgloss.Width(logo) -
 		lipgloss.Width(newSectionButton)
-}
-
-func (m *Model) fetchHasNewVersion() tea.Cmd {
-	return func() tea.Msg {
-		r, err := data.FetchLatestVersion()
-		return latestVersionMsg{
-			version: r.Repository.LatestRelease.TagName,
-			err:     err,
-		}
-	}
 }
 
 func (m *Model) CurrSectionId() int {
@@ -164,31 +145,13 @@ func (m *Model) UpdateTabTitles() {
 	m.carousel.SetCursor(oldCursor)
 }
 
-func (m *Model) viewLogo() string {
-	version := lipgloss.NewStyle().Foreground(m.ctx.Theme.SecondaryText).Render(m.ctx.Version)
-	if m.latestVersion != "" && m.ctx.Version != "dev" && m.ctx.Version != m.latestVersion {
-		version = lipgloss.JoinHorizontal(
-			lipgloss.Top,
-			version,
-			lipgloss.NewStyle().
-				Foreground(m.ctx.Styles.Colors.SuccessText).
-				Render("  Update available!"),
-		)
-	}
-
+// viewVersion is the version, faint as an unselected tab: no logo, and no
+// check for a newer release.
+func (m *Model) viewVersion() string {
 	return lipgloss.NewStyle().
 		Margin(0, 1, 0, 2).
-		Render(lipgloss.JoinHorizontal(
-			lipgloss.Bottom,
-			lipgloss.NewStyle().
-				Background(lipgloss.Darken(context.LogoColor, 0.7)).
-				Padding(0, 1).
-				Foreground(context.LogoColor).
-				Bold(true).
-				Render("DASH"),
-			" ",
-			version,
-		))
+		Foreground(m.ctx.Styles.Tabs.Tab.GetForeground()).
+		Render(m.ctx.Version)
 }
 
 func (m *Model) SetAllLoading() []tea.Cmd {
