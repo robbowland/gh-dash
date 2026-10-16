@@ -94,6 +94,23 @@ func NewModel(location config.Location, repos Repositories) Model {
 	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Sum != "" {
 		version = info.Main.Version
 	}
+	// A build of a checkout says where it is instead: the repository, else
+	// the directory, from home as ~.
+	if version == "dev" {
+		version = location.RepoPath
+		if version == "" {
+			if cwd, err := os.Getwd(); err == nil {
+				version = cwd
+			}
+		}
+		if h, err := os.UserHomeDir(); err == nil && h != "" {
+			if version == h {
+				version = "~"
+			} else if strings.HasPrefix(version, h+"/") {
+				version = "~" + version[len(h):]
+			}
+		}
+	}
 
 	m.ctx = &context.ProgramContext{
 		GHRepo:     repos.GHRepo,
