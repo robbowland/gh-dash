@@ -98,10 +98,18 @@ type PullRequestData struct {
 	Commits          LastCommitStatus `graphql:"commits(last: 1)"`
 	Labels           PRLabels         `graphql:"labels(first: 6)"`
 	MergeStateStatus MergeStateStatus `graphql:"mergeStateStatus"`
+	// LinkedIssues is the issues the PR will close when merged, or that it closed.
+	LinkedIssues LinkedIssues `graphql:"closingIssuesReferences"`
+}
+
+type LinkedIssues struct {
+	TotalCount int
 }
 
 type LastCommitStatus struct {
-	Nodes []struct {
+	// TotalCount is the number of commits in the PR.
+	TotalCount int
+	Nodes      []struct {
 		Commit struct {
 			StatusCheckRollup struct {
 				State graphql.String
@@ -146,6 +154,10 @@ type CheckSuiteNode struct {
 		Workflow struct {
 			Name graphql.String
 		}
+	}
+
+	CheckRuns struct {
+		TotalCount graphql.Int
 	}
 }
 
@@ -294,16 +306,31 @@ type Reviews struct {
 	Nodes      []Review
 }
 
+type ReviewThreadWithComments struct {
+	Id           string
+	IsOutdated   bool
+	IsResolved   bool
+	OriginalLine int
+	StartLine    int
+	Line         int
+	Path         string
+	Comments     ReviewComments `graphql:"comments(first: 20)"`
+}
+
 type ReviewThreadsWithComments struct {
-	Nodes []struct {
-		Id           string
-		IsOutdated   bool
-		OriginalLine int
-		StartLine    int
-		Line         int
-		Path         string
-		Comments     ReviewComments `graphql:"comments(first: 20)"`
+	Nodes []ReviewThreadWithComments
+}
+
+// UnresolvedCount is the number of the PR's review threads that aren't resolved, outdated ones included -- out of the
+// last 50 threads, which is all the enriched query fetches.
+func (t ReviewThreadsWithComments) UnresolvedCount() int {
+	count := 0
+	for _, thread := range t.Nodes {
+		if !thread.IsResolved {
+			count++
+		}
 	}
+	return count
 }
 
 type ChangedFile struct {
@@ -554,6 +581,7 @@ func FetchPullRequests(query string, limit int, pageInfo *PageInfo) (PullRequest
 	log.Debug("Fetching PRs", "query", query, "limit", limit, "endCursor", endCursor)
 	err = client.Query("SearchPullRequests", &queryResult, variables)
 	if err != nil {
+		log.Error("failed fetching PRs", "err", err)
 		return PullRequestsResponse{}, err
 	}
 	log.Info("Successfully fetched PRs", "count", queryResult.Search.IssueCount)
@@ -592,7 +620,7 @@ func FetchPullRequest(prUrl string) (EnrichedPullRequestData, error) {
 		"url": githubv4.URI{URL: parsedUrl},
 	}
 	log.Debug("Fetching PR", "url", prUrl)
-	err = client.Query("FetchPullRequest", &queryResult, variables)
+	err = client.Query("FetchEnrichedPullRequest", &queryResult, variables)
 	if err != nil {
 		return EnrichedPullRequestData{}, err
 	}

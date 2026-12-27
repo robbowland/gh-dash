@@ -8,6 +8,7 @@ import (
 	log "charm.land/log/v2"
 
 	"github.com/dlvhdr/gh-dash/v4/internal/config"
+	"github.com/dlvhdr/gh-dash/v4/internal/format"
 )
 
 // NotificationSubjectType indicates what type of content is being viewed in the notifications view
@@ -41,8 +42,8 @@ type KeyMap struct {
 	Redraw                key.Binding
 	PageDown              key.Binding
 	PageUp                key.Binding
-	PreviewLineDown       key.Binding
-	PreviewLineUp         key.Binding
+	LineDown              key.Binding
+	LineUp                key.Binding
 	NextSection           key.Binding
 	PrevSection           key.Binding
 	Search                key.Binding
@@ -121,8 +122,8 @@ func (k KeyMap) NavigationKeys() []key.Binding {
 		k.LastLine,
 		k.PageDown,
 		k.PageUp,
-		k.PreviewLineDown,
-		k.PreviewLineUp,
+		k.LineDown,
+		k.LineUp,
 	}
 }
 
@@ -190,11 +191,11 @@ var Keys = &KeyMap{
 		key.WithKeys("ctrl+u"),
 		key.WithHelp("Ctrl+u", "preview page up"),
 	),
-	PreviewLineDown: key.NewBinding(
+	LineDown: key.NewBinding(
 		key.WithKeys("ctrl+e"),
 		key.WithHelp("Ctrl+e", "preview line down"),
 	),
-	PreviewLineUp: key.NewBinding(
+	LineUp: key.NewBinding(
 		key.WithKeys("ctrl+y"),
 		key.WithHelp("Ctrl+y", "preview line up"),
 	),
@@ -293,7 +294,7 @@ func rebindUniversal(universal []config.Keybinding) error {
 			if kb.Command != "" {
 				name := kb.Name
 				if kb.Name == "" {
-					name = config.TruncateCommand(kb.Command)
+					name = format.TruncateCommand(kb.Command)
 				}
 
 				customBinding := key.NewBinding(
@@ -336,9 +337,9 @@ func rebindUniversal(universal []config.Keybinding) error {
 		case "pageUp":
 			key = &Keys.PageUp
 		case "previewLineDown":
-			key = &Keys.PreviewLineDown
+			key = &Keys.LineDown
 		case "previewLineUp":
-			key = &Keys.PreviewLineUp
+			key = &Keys.LineUp
 		case "nextSection":
 			key = &Keys.NextSection
 		case "prevSection":

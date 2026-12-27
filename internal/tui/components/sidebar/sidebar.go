@@ -12,6 +12,9 @@ import (
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/keys"
 )
 
+// previewLineStep is how many lines one press of a preview line key scrolls.
+const previewLineStep = 3
+
 type Model struct {
 	IsOpen     bool
 	data       string
@@ -37,6 +40,15 @@ func NewModel() Model {
 
 func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	switch msg := msg.(type) {
+	case tea.MouseWheelMsg:
+		if !m.IsOpen || msg.X <= m.ctx.MainContentWidth {
+			return m, nil
+		}
+		if msg.Mouse().Button == tea.MouseWheelDown {
+			m.viewport.ScrollDown(1)
+		} else if msg.Mouse().Button == tea.MouseWheelUp {
+			m.viewport.ScrollUp(1)
+		}
 	case tea.KeyMsg:
 		switch {
 		case key.Matches(msg, keys.Keys.PageDown):
@@ -44,12 +56,11 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 
 		case key.Matches(msg, keys.Keys.PageUp):
 			m.viewport.HalfPageUp()
+		case key.Matches(msg, keys.Keys.LineDown):
+			m.viewport.ScrollDown(previewLineStep)
 
-		case key.Matches(msg, keys.Keys.PreviewLineDown):
-			m.viewport.ScrollDown(3)
-
-		case key.Matches(msg, keys.Keys.PreviewLineUp):
-			m.viewport.ScrollUp(3)
+		case key.Matches(msg, keys.Keys.LineUp):
+			m.viewport.ScrollUp(previewLineStep)
 		}
 	}
 

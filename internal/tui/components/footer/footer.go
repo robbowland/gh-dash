@@ -12,7 +12,6 @@ import (
 	"github.com/dlvhdr/gh-dash/v4/internal/git"
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/context"
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/keys"
-	"github.com/dlvhdr/gh-dash/v4/internal/utils"
 )
 
 const viewSeparator = " | "
@@ -72,7 +71,7 @@ func (m Model) View() string {
 			Render(
 				strings.Repeat(
 					" ",
-					utils.Max(0,
+					max(0,
 						m.ctx.ScreenWidth-lipgloss.Width(viewSwitcher)-
 							lipgloss.Width(leftSection)-lipgloss.Width(rightContent),
 					)))

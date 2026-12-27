@@ -28,6 +28,10 @@ export function GET() {
           width: 15,
           hidden: true,
         },
+        commits: {
+          width: 5,
+          hidden: true,
+        },
         lines: {
           width: 16,
         },
@@ -151,6 +155,20 @@ export function GET() {
             hidden: true,
           },
         },
+        linkedIssues: {
+          title: "PR Linked Issues Column",
+          description:
+            "Defines options for the linked issues column in a PR section.",
+          type: "object",
+          oneOf: [
+            {
+              $ref: "./options.json",
+            },
+          ],
+          default: {
+            width: 3,
+          },
+        },
         numComments: {
           title: "Number of Comments Column",
           description:
@@ -182,6 +200,35 @@ export function GET() {
               $ref: "./options.json",
             },
           ],
+        },
+        conflicts: {
+          title: "PR Conflicts Column",
+          description:
+            "Defines options for the conflicts column in a PR section.",
+          type: "object",
+          oneOf: [
+            {
+              $ref: "./options.json",
+            },
+          ],
+          default: {
+            width: 3,
+          },
+        },
+        commits: {
+          title: "PR Commits Column",
+          description:
+            "Defines options for the commits column in a PR section.",
+          type: "object",
+          oneOf: [
+            {
+              $ref: "./options.json",
+            },
+          ],
+          default: {
+            width: 5,
+            hidden: true,
+          },
         },
         lines: {
           title: "PR Lines Column",

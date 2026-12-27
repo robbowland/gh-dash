@@ -11,6 +11,7 @@ import (
 
 	"github.com/dlvhdr/gh-dash/v4/internal/config"
 	"github.com/dlvhdr/gh-dash/v4/internal/data"
+	"github.com/dlvhdr/gh-dash/v4/internal/format"
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/components/prrow"
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/components/section"
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/components/table"
@@ -18,10 +19,12 @@ import (
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/constants"
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/context"
 	"github.com/dlvhdr/gh-dash/v4/internal/tui/keys"
-	"github.com/dlvhdr/gh-dash/v4/internal/utils"
 )
 
-const SectionType = "pr"
+const (
+	SectionType      = "pr"
+	glyphColumnWidth = 3
+)
 
 type Model struct {
 	section.BaseModel
@@ -36,9 +39,10 @@ func NewModel(
 	lastUpdated time.Time,
 	createdAt time.Time,
 ) Model {
-	m := Model{}
-	m.cfg = cfg
-	m.Prs = []prrow.Data{}
+	m := Model{
+		cfg: cfg,
+		Prs: []prrow.Data{},
+	}
 	m.BaseModel = section.NewModel(
 		ctx,
 		section.NewSectionOptions{
@@ -273,17 +277,20 @@ func GetSectionColumns(
 	ciLayout := config.MergeColumnConfigs(dLayout.Ci, sLayout.Ci)
 	labelsLayout := config.MergeColumnConfigs(dLayout.Labels, sLayout.Labels)
 	linesLayout := config.MergeColumnConfigs(dLayout.Lines, sLayout.Lines)
+	linkedIssuesLayout := config.MergeColumnConfigs(dLayout.LinkedIssues, sLayout.LinkedIssues)
+	conflictsLayout := config.MergeColumnConfigs(dLayout.Conflicts, sLayout.Conflicts)
+	commitsLayout := config.MergeColumnConfigs(dLayout.Commits, sLayout.Commits)
 
 	if !ctx.Config.Theme.Ui.Table.Compact {
 		return []table.Column{
 			{
 				Title:  "",
-				Width:  utils.IntPtr(3),
+				Width:  new(glyphColumnWidth),
 				Hidden: stateLayout.Hidden,
 			},
 			{
 				Title:  "Title",
-				Grow:   utils.BoolPtr(true),
+				Grow:   new(true),
 				Hidden: titleLayout.Hidden,
 			},
 			{
@@ -302,13 +309,18 @@ func GetSectionColumns(
 				Hidden: baseLayout.Hidden,
 			},
 			{
+				Title:  constants.IssueIcon,
+				Width:  linkedIssuesLayout.Width,
+				Hidden: linkedIssuesLayout.Hidden,
+			},
+			{
 				Title:  constants.CommentsIcon,
-				Width:  utils.IntPtr(4),
+				Width:  new(6),
 				Hidden: numCommentsLayout.Hidden,
 			},
 			{
 				Title:  "󰯢",
-				Width:  utils.IntPtr(4),
+				Width:  new(glyphColumnWidth),
 				Hidden: reviewStatusLayout.Hidden,
 			},
 			{
@@ -316,6 +328,16 @@ func GetSectionColumns(
 				Width:  &ctx.Styles.PrSection.CiCellWidth,
 				Grow:   new(bool),
 				Hidden: ciLayout.Hidden,
+			},
+			{
+				Title:  constants.ConflictIcon,
+				Width:  conflictsLayout.Width,
+				Hidden: conflictsLayout.Hidden,
+			},
+			{
+				Title:  constants.CommitIcon,
+				Width:  commitsLayout.Width,
+				Hidden: commitsLayout.Hidden,
 			},
 			{
 				Title:  "",
@@ -338,7 +360,7 @@ func GetSectionColumns(
 	return []table.Column{
 		{
 			Title:  "",
-			Width:  utils.IntPtr(3),
+			Width:  new(glyphColumnWidth),
 			Hidden: stateLayout.Hidden,
 		},
 		{
@@ -348,7 +370,7 @@ func GetSectionColumns(
 		},
 		{
 			Title:  "Title",
-			Grow:   utils.BoolPtr(true),
+			Grow:   new(true),
 			Hidden: titleLayout.Hidden,
 		},
 		{
@@ -372,13 +394,18 @@ func GetSectionColumns(
 			Hidden: baseLayout.Hidden,
 		},
 		{
+			Title:  constants.IssueIcon,
+			Width:  linkedIssuesLayout.Width,
+			Hidden: linkedIssuesLayout.Hidden,
+		},
+		{
 			Title:  constants.CommentsIcon,
-			Width:  utils.IntPtr(4),
+			Width:  new(6),
 			Hidden: numCommentsLayout.Hidden,
 		},
 		{
 			Title:  "󰯢",
-			Width:  utils.IntPtr(4),
+			Width:  new(glyphColumnWidth),
 			Hidden: reviewStatusLayout.Hidden,
 		},
 		{
@@ -386,6 +413,16 @@ func GetSectionColumns(
 			Width:  &ctx.Styles.PrSection.CiCellWidth,
 			Grow:   new(bool),
 			Hidden: ciLayout.Hidden,
+		},
+		{
+			Title:  constants.ConflictIcon,
+			Width:  conflictsLayout.Width,
+			Hidden: conflictsLayout.Hidden,
+		},
+		{
+			Title:  constants.CommitIcon,
+			Width:  commitsLayout.Width,
+			Hidden: commitsLayout.Hidden,
 		},
 		{
 			Title:  "",
@@ -596,7 +633,7 @@ func (m Model) GetTotalCount() int {
 
 func (m Model) GetPagerContent() string {
 	pagerContent := ""
-	timeElapsed := utils.TimeElapsed(m.LastUpdated())
+	timeElapsed := format.TimeElapsed(m.LastUpdated())
 	if timeElapsed == "now" {
 		timeElapsed = "just now"
 	} else {

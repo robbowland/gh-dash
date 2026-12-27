@@ -21,8 +21,6 @@ import (
 	"github.com/knadh/koanf/providers/file"
 	"github.com/knadh/koanf/v2"
 	yamlmarshaller "gopkg.in/yaml.v3"
-
-	"github.com/dlvhdr/gh-dash/v4/internal/utils"
 )
 
 var hexColorRegex = regexp.MustCompile(`^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$`)
@@ -164,6 +162,9 @@ type PrsLayoutConfig struct {
 	Ci           ColumnConfig `yaml:"ci,omitempty"`
 	Lines        ColumnConfig `yaml:"lines,omitempty"`
 	NumComments  ColumnConfig `yaml:"numComments,omitempty"`
+	LinkedIssues ColumnConfig `yaml:"linkedIssues,omitempty"`
+	Conflicts    ColumnConfig `yaml:"conflicts,omitempty"`
+	Commits      ColumnConfig `yaml:"commits,omitempty"`
 }
 
 type IssuesLayoutConfig struct {
@@ -177,6 +178,7 @@ type IssuesLayoutConfig struct {
 	Assignees   ColumnConfig `yaml:"assignees,omitempty"`
 	Comments    ColumnConfig `yaml:"comments,omitempty"`
 	Reactions   ColumnConfig `yaml:"reactions,omitempty"`
+	LinkedPrs   ColumnConfig `yaml:"linkedPrs,omitempty"`
 }
 
 type LayoutConfig struct {
@@ -363,55 +365,74 @@ func (parser ConfigParser) getDefaultConfig() Config {
 			Layout: LayoutConfig{
 				Prs: PrsLayoutConfig{
 					UpdatedAt: ColumnConfig{
-						Width: utils.IntPtr(lipgloss.Width("2mo  ")),
+						Width: new(lipgloss.Width("2mo  ")),
 					},
 					CreatedAt: ColumnConfig{
-						Width: utils.IntPtr(lipgloss.Width("2mo  ")),
+						Width: new(lipgloss.Width("2mo  ")),
 					},
 					Repo: ColumnConfig{
-						Width: utils.IntPtr(20),
+						Width: new(20),
 					},
 					Author: ColumnConfig{
-						Width: utils.IntPtr(15),
+						Width: new(15),
 					},
 					AuthorIcon: ColumnConfig{
-						Hidden: utils.BoolPtr(false),
+						Hidden: new(false),
 					},
 					Labels: ColumnConfig{
-						Width:  utils.IntPtr(22),
-						Hidden: utils.BoolPtr(true),
+						Width:  new(22),
+						Hidden: new(true),
 					},
 					Assignees: ColumnConfig{
-						Width:  utils.IntPtr(20),
-						Hidden: utils.BoolPtr(true),
+						Width:  new(20),
+						Hidden: new(true),
 					},
 					Base: ColumnConfig{
-						Width:  utils.IntPtr(15),
-						Hidden: utils.BoolPtr(true),
+						Width:  new(15),
+						Hidden: new(true),
 					},
 					Lines: ColumnConfig{
-						Width: utils.IntPtr(lipgloss.Width(" +31.4k -31.6k ")),
+						Width: new(lipgloss.Width(" +31.4k -31.6k ")),
+					},
+					LinkedIssues: ColumnConfig{
+						Width: new(3),
+					},
+					Conflicts: ColumnConfig{
+						Width: new(3),
+					},
+					Commits: ColumnConfig{
+						Width:  new(5),
+						Hidden: new(true),
 					},
 				},
 				Issues: IssuesLayoutConfig{
 					UpdatedAt: ColumnConfig{
-						Width: utils.IntPtr(lipgloss.Width("2mo  ")),
+						Width: new(lipgloss.Width("2mo  ")),
 					},
 					CreatedAt: ColumnConfig{
-						Width: utils.IntPtr(lipgloss.Width("2mo  ")),
+						Width: new(lipgloss.Width("2mo  ")),
 					},
 					Repo: ColumnConfig{
-						Width: utils.IntPtr(15),
+						Width: new(15),
+					},
+					LinkedPrs: ColumnConfig{
+						Width: new(3),
+					},
+					Comments: ColumnConfig{
+						Width: new(5),
+					},
+					Reactions: ColumnConfig{
+						Width: new(6),
 					},
 					Creator: ColumnConfig{
-						Width: utils.IntPtr(10),
+						Width: new(10),
 					},
 					CreatorIcon: ColumnConfig{
-						Hidden: utils.BoolPtr(false),
+						Hidden: new(false),
 					},
 					Assignees: ColumnConfig{
-						Width:  utils.IntPtr(20),
-						Hidden: utils.BoolPtr(true),
+						Width:  new(20),
+						Hidden: new(true),
 					},
 				},
 			},
@@ -903,4 +924,62 @@ func (parser ConfigParser) unmarshalConfigWithDefaults() (Config, error) {
 
 	err = validate.Struct(cfg)
 	return cfg, err
+}
+
+func (cfg Config) GetFullScreenDiffPagerEnv() []string {
+	diff := cfg.Pager.Diff
+	if diff == "" {
+		diff = "less"
+	}
+	if diff == "delta" {
+		diff = "delta --paging always"
+	}
+
+	env := os.Environ()
+	env = append(
+		env,
+		"LESS=CRX",
+		fmt.Sprintf(
+			"GH_PAGER=%s",
+			diff,
+		),
+	)
+
+	return env
+}
+
+func (cfg PrsSectionConfig) ToSectionConfig() SectionConfig {
+	return SectionConfig{
+		Title:   cfg.Title,
+		Filters: cfg.Filters,
+		Limit:   cfg.Limit,
+		Type:    cfg.Type,
+	}
+}
+
+func (cfg IssuesSectionConfig) ToSectionConfig() SectionConfig {
+	return SectionConfig{
+		Title:   cfg.Title,
+		Filters: cfg.Filters,
+		Limit:   cfg.Limit,
+	}
+}
+
+func (cfg NotificationsSectionConfig) ToSectionConfig() SectionConfig {
+	return SectionConfig{
+		Title:   cfg.Title,
+		Filters: cfg.Filters,
+		Limit:   cfg.Limit,
+	}
+}
+
+func MergeColumnConfigs(defaultCfg, sectionCfg ColumnConfig) ColumnConfig {
+	colCfg := defaultCfg
+	if sectionCfg.Width != nil {
+		colCfg.Width = sectionCfg.Width
+	}
+	if sectionCfg.Hidden != nil {
+		colCfg.Hidden = sectionCfg.Hidden
+	}
+	return colCfg
 }

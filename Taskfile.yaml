@@ -121,12 +121,14 @@ tasks:
 
   test:one:
     desc: Run a test
+    env:
+      DEBUG: true
     cmds:
-      - gotip
+      - gotip -- -count=1
 
   test:rerun:
     cmds:
-      - gotip --rerun
+      - gotip --rerun -- -count=1
     desc: Rerun the last test
 
   test:
@@ -134,10 +136,33 @@ tasks:
     cmds:
       - prism test {{.CLI_ARGS}} ./...
 
-  fmt:
-    desc: Run gofumpt
+  test:steep:one:
+    desc: Run a steep test
+    env:
+      STEEP_EXPORT_MODE: always
+      STEEP_EXPORT_DIR: ./.artifacts
+      DEBUG: true
     cmds:
-      - gofumpt -w $(git ls-files '*.go')
+      - gotip -- -count=1
+
+  test:steep:rerun:
+    desc: Re-run a steep test
+    env:
+      STEEP_EXPORT_MODE: always
+      STEEP_EXPORT_DIR: ./.artifacts
+      DEBUG: true
+    cmds:
+      - gotip --rerun -- -count=1 {{.CLI_ARGS}}
+
+  test:steep:inspect:
+    desc: Inspect a steep cast file
+    cmds:
+      - open https://inspector.getsteep.dev/
+
+  fmt:
+    desc: Format the code
+    cmds:
+      - golangci-lint fmt ./...
 
   check-nerd-font:
     desc: Find broken nerdfont characters
