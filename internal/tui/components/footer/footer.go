@@ -182,7 +182,7 @@ func (m *Model) repoInfoStyle(ctx *context.ProgramContext) lipgloss.Style {
 	return style.Foreground(ctx.Theme.FaintText)
 }
 
-// renderRepoInfo is the repository and you: " repo • @you".
+// renderRepoInfo is the repository and you: "  repo • @you".
 func (m *Model) renderRepoInfo(ctx *context.ProgramContext) string {
 	grey := m.repoInfoStyle(ctx)
 	var parts []string
@@ -191,7 +191,7 @@ func (m *Model) renderRepoInfo(ctx *context.ProgramContext) string {
 		if m.ctx.RepoUrl != "" {
 			name = git.GetRepoShortName(m.ctx.RepoUrl)
 		}
-		parts = append(parts, grey.Render(" "+name))
+		parts = append(parts, grey.Render(" "+name))
 	}
 	if ctx.User != "" {
 		parts = append(parts, grey.Render("@"+ctx.User))
